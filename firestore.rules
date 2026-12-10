@@ -1,0 +1,314 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Phase 3: Hardened Global Helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidCourseId(courseId) {
+      return courseId is string && courseId in [
+        'manual-handling',
+        'first-aid-bls',
+        'infection-control',
+        'safeguarding',
+        'medication-administration'
+      ];
+    }
+
+    function isValidIsoDate(val) {
+      return val is string && val.size() == 10 && val.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isValidEmail(val) {
+      return val is string && val.size() >= 5 && val.size() <= 120 && val.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$');
+    }
+
+    // Pillar 2: Validation Blueprints (Anti-Update-Gap)
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'fullName', 'roleTitle', 'ukRegion', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'fullName', 'roleTitle', 'nmcPinOrStaffId', 'organisation', 'ukRegion', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 100
+        && data.roleTitle is string && data.roleTitle.size() >= 2 && data.roleTitle.size() <= 80
+        && (!('nmcPinOrStaffId' in data) || (data.nmcPinOrStaffId is string && data.nmcPinOrStaffId.size() <= 32))
+        && (!('organisation' in data) || (data.organisation is string && data.organisation.size() <= 120))
+        && data.ukRegion is string && data.ukRegion in [
+          'London',
+          'Midlands',
+          'North West',
+          'North East',
+          'South East',
+          'South West',
+          'Scotland',
+          'Wales',
+          'Northern Ireland'
+        ]
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCourseBooking(data) {
+      return data.keys().hasAll([
+          'userId', 'courseId', 'courseTitle', 'deliveryFormat', 'ukCentre',
+          'sessionDate', 'delegateName', 'delegateEmail', 'organisation',
+          'delegateCount', 'totalFeeGbp', 'bookingRef', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'courseId', 'courseTitle', 'deliveryFormat', 'ukCentre',
+          'sessionDate', 'delegateName', 'delegateEmail', 'organisation',
+          'delegateCount', 'totalFeeGbp', 'bookingRef', 'status', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && isValidCourseId(data.courseId)
+        && data.courseTitle is string && data.courseTitle.size() >= 3 && data.courseTitle.size() <= 100
+        && data.deliveryFormat is string && data.deliveryFormat in ['Practical Centre', 'Online Live', 'Blended']
+        && data.ukCentre is string && data.ukCentre in [
+          'London (Stratford)',
+          'Birmingham (Edgbaston)',
+          'Manchester (Deansgate)',
+          'Leeds (City Centre)',
+          'Online Virtual Classroom'
+        ]
+        && isValidIsoDate(data.sessionDate)
+        && data.delegateName is string && data.delegateName.size() >= 2 && data.delegateName.size() <= 100
+        && isValidEmail(data.delegateEmail)
+        && data.organisation is string && data.organisation.size() >= 2 && data.organisation.size() <= 120
+        && data.delegateCount is int && data.delegateCount >= 1 && data.delegateCount <= 25
+        && data.totalFeeGbp is number && data.totalFeeGbp >= 0 && data.totalFeeGbp <= 25000
+        && data.bookingRef is string && data.bookingRef.size() == 10 && data.bookingRef.matches('^ACT-[A-Z0-9]{6}$')
+        && data.status is string && data.status in ['confirmed', 'completed', 'cancelled']
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 400))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidModuleProgress(data) {
+      return data.keys().hasAll([
+          'userId', 'courseId', 'moduleId', 'watchedSeconds', 'durationSeconds',
+          'quizPassed', 'quizScore', 'completed', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'courseId', 'moduleId', 'watchedSeconds', 'durationSeconds',
+          'quizPassed', 'quizScore', 'completed', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && isValidCourseId(data.courseId)
+        && data.moduleId is string && data.moduleId.size() >= 2 && data.moduleId.size() <= 64 && data.moduleId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.watchedSeconds is number && data.watchedSeconds >= 0 && data.watchedSeconds <= 7200
+        && data.durationSeconds is number && data.durationSeconds >= 1 && data.durationSeconds <= 7200
+        && data.quizPassed is bool
+        && data.quizScore is number && data.quizScore >= 0 && data.quizScore <= 100
+        && data.completed is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCertification(data) {
+      return data.keys().hasAll([
+          'userId', 'courseId', 'courseTitle', 'holderName', 'certificateNumber',
+          'accreditationBody', 'deliveryMethod', 'cpdHours', 'issuedDate', 'expiryDate',
+          'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'courseId', 'courseTitle', 'holderName', 'certificateNumber',
+          'accreditationBody', 'deliveryMethod', 'cpdHours', 'issuedDate', 'expiryDate',
+          'status', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && isValidCourseId(data.courseId)
+        && data.courseTitle is string && data.courseTitle.size() >= 3 && data.courseTitle.size() <= 100
+        && data.holderName is string && data.holderName.size() >= 2 && data.holderName.size() <= 100
+        && data.certificateNumber is string && data.certificateNumber.size() >= 17 && data.certificateNumber.size() <= 20 && data.certificateNumber.matches('^UK-ACT-[0-9]{4}-[A-Z0-9]{5}$')
+        && data.accreditationBody is string && data.accreditationBody.size() >= 3 && data.accreditationBody.size() <= 80
+        && data.deliveryMethod is string && data.deliveryMethod in ['Practical & Online', 'Online Assessed', 'Practical Centre']
+        && data.cpdHours is number && data.cpdHours >= 1 && data.cpdHours <= 24
+        && isValidIsoDate(data.issuedDate)
+        && isValidIsoDate(data.expiryDate)
+        && data.status is string && data.status in ['active', 'renewed', 'revoked']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCorporateEnquiry(data) {
+      return data.keys().hasAll([
+          'userId', 'contactName', 'organisationName', 'workEmail',
+          'staffCountBand', 'coursesInterested', 'message', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'contactName', 'organisationName', 'workEmail',
+          'staffCountBand', 'coursesInterested', 'message', 'status', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && data.contactName is string && data.contactName.size() >= 2 && data.contactName.size() <= 100
+        && data.organisationName is string && data.organisationName.size() >= 2 && data.organisationName.size() <= 120
+        && isValidEmail(data.workEmail)
+        && data.staffCountBand is string && data.staffCountBand in ['1-10', '11-50', '51-200', '200+']
+        && data.coursesInterested is list && data.coursesInterested.size() >= 1 && data.coursesInterested.size() <= 5
+        && data.coursesInterested[0] is string && data.coursesInterested[0].size() >= 2 && data.coursesInterested[0].size() <= 64
+        && data.message is string && data.message.size() >= 5 && data.message.size() <= 800
+        && data.status is string && data.status in ['submitted', 'reviewed']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Collection 1: /users/{userId} (Strict PII Isolation)
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if false;
+      allow create: if isVerified()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && request.auth.uid == userId
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'fullName', 'roleTitle', 'nmcPinOrStaffId', 'organisation', 'ukRegion', 'updatedAt'
+        ]);
+      allow delete: if isVerified() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    // Collection 2: /bookings/{bookingId}
+    match /bookings/{bookingId} {
+      allow get: if isSignedIn() && isValidId(bookingId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+      allow create: if isVerified()
+        && isValidId(bookingId)
+        && isValidCourseBooking(incoming())
+        && incoming().status == 'confirmed'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(bookingId)
+        && isValidCourseBooking(incoming())
+        && existing().userId == request.auth.uid
+        && incoming().userId == existing().userId
+        && incoming().courseId == existing().courseId
+        && incoming().bookingRef == existing().bookingRef
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && existing().status == 'confirmed'
+        && (
+          // Action: Reschedule or update notes
+          (incoming().status == 'confirmed' && incoming().diff(existing()).affectedKeys().hasOnly(['sessionDate', 'ukCentre', 'deliveryFormat', 'notes', 'updatedAt'])) ||
+          // Action: Cancel booking (Terminal State)
+          (incoming().status == 'cancelled' && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
+          // Action: Mark booking completed (Terminal State)
+          (incoming().status == 'completed' && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+        );
+      allow delete: if isVerified() && isValidId(bookingId) && existing().userId == request.auth.uid;
+    }
+
+    // Collection 3: /moduleProgress/{progressId}
+    match /moduleProgress/{progressId} {
+      allow get: if isSignedIn() && isValidId(progressId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+      allow create: if isVerified()
+        && isValidId(progressId)
+        && isValidModuleProgress(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(progressId)
+        && isValidModuleProgress(incoming())
+        && existing().userId == request.auth.uid
+        && incoming().userId == existing().userId
+        && incoming().courseId == existing().courseId
+        && incoming().moduleId == existing().moduleId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Update video playback progress
+          incoming().diff(existing()).affectedKeys().hasOnly(['watchedSeconds', 'updatedAt']) ||
+          // Action: Submit competency assessment / completion
+          incoming().diff(existing()).affectedKeys().hasOnly(['watchedSeconds', 'quizPassed', 'quizScore', 'completed', 'updatedAt'])
+        );
+      allow delete: if isVerified() && isValidId(progressId) && existing().userId == request.auth.uid;
+    }
+
+    // Collection 4: /certifications/{certId}
+    match /certifications/{certId} {
+      allow get: if isSignedIn() && isValidId(certId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+      allow create: if isVerified()
+        && isValidId(certId)
+        && isValidCertification(incoming())
+        && incoming().status == 'active'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(certId)
+        && isValidCertification(incoming())
+        && existing().userId == request.auth.uid
+        && incoming().userId == existing().userId
+        && incoming().courseId == existing().courseId
+        && incoming().certificateNumber == existing().certificateNumber
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && existing().status != 'revoked'
+        && (
+          // Action: Renew certificate expiry date
+          (incoming().status in ['active', 'renewed'] && incoming().diff(existing()).affectedKeys().hasOnly(['issuedDate', 'expiryDate', 'status', 'updatedAt'])) ||
+          // Action: Revoke / archive certificate (Terminal State)
+          (incoming().status == 'revoked' && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+        );
+      allow delete: if isVerified() && isValidId(certId) && existing().userId == request.auth.uid;
+    }
+
+    // Collection 5: /enquiries/{enquiryId}
+    match /enquiries/{enquiryId} {
+      allow get: if isSignedIn() && isValidId(enquiryId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+      allow create: if isVerified()
+        && isValidId(enquiryId)
+        && isValidCorporateEnquiry(incoming())
+        && incoming().status == 'submitted'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(enquiryId)
+        && isValidCorporateEnquiry(incoming())
+        && existing().userId == request.auth.uid
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && existing().status == 'submitted'
+        && incoming().status == 'submitted'
+        && incoming().diff(existing()).affectedKeys().hasOnly(['message', 'staffCountBand', 'coursesInterested', 'updatedAt']);
+      allow delete: if isVerified() && isValidId(enquiryId) && existing().userId == request.auth.uid;
+    }
+  }
+}

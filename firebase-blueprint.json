@@ -1,0 +1,408 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated UK healthcare professional profile and registration metadata.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "roleTitle": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "nmcPinOrStaffId": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "organisation": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "ukRegion": {
+          "type": "string",
+          "enum": [
+            "London",
+            "Midlands",
+            "North West",
+            "North East",
+            "South East",
+            "South West",
+            "Scotland",
+            "Wales",
+            "Northern Ireland"
+          ]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "fullName", "roleTitle", "ukRegion", "createdAt", "updatedAt"]
+    },
+    "CourseBooking": {
+      "title": "CourseBooking",
+      "description": "Scheduled practical, online live, or blended care training booking for a healthcare professional or team.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "courseId": {
+          "type": "string",
+          "enum": [
+            "manual-handling",
+            "first-aid-bls",
+            "infection-control",
+            "safeguarding",
+            "medication-administration"
+          ]
+        },
+        "courseTitle": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 100
+        },
+        "deliveryFormat": {
+          "type": "string",
+          "enum": ["Practical Centre", "Online Live", "Blended"]
+        },
+        "ukCentre": {
+          "type": "string",
+          "enum": [
+            "London (Stratford)",
+            "Birmingham (Edgbaston)",
+            "Manchester (Deansgate)",
+            "Leeds (City Centre)",
+            "Online Virtual Classroom"
+          ]
+        },
+        "sessionDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "delegateName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "delegateEmail": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 120,
+          "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
+        },
+        "organisation": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "delegateCount": {
+          "type": "number"
+        },
+        "totalFeeGbp": {
+          "type": "number"
+        },
+        "bookingRef": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^ACT-[A-Z0-9]{6}$"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["confirmed", "completed", "cancelled"]
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "courseId",
+        "courseTitle",
+        "deliveryFormat",
+        "ukCentre",
+        "sessionDate",
+        "delegateName",
+        "delegateEmail",
+        "organisation",
+        "delegateCount",
+        "totalFeeGbp",
+        "bookingRef",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ModuleProgress": {
+      "title": "ModuleProgress",
+      "description": "Tracks a healthcare professional's completion and competency check score for an online video training module.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "courseId": {
+          "type": "string",
+          "enum": [
+            "manual-handling",
+            "first-aid-bls",
+            "infection-control",
+            "safeguarding",
+            "medication-administration"
+          ]
+        },
+        "moduleId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "watchedSeconds": {
+          "type": "number"
+        },
+        "durationSeconds": {
+          "type": "number"
+        },
+        "quizPassed": {
+          "type": "boolean"
+        },
+        "quizScore": {
+          "type": "number"
+        },
+        "completed": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "courseId",
+        "moduleId",
+        "watchedSeconds",
+        "durationSeconds",
+        "quizPassed",
+        "quizScore",
+        "completed",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CertificationRecord": {
+      "title": "CertificationRecord",
+      "description": "Issued or tracked UK healthcare training certificate with CQC/CSTF renewal expiry tracking.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "courseId": {
+          "type": "string",
+          "enum": [
+            "manual-handling",
+            "first-aid-bls",
+            "infection-control",
+            "safeguarding",
+            "medication-administration"
+          ]
+        },
+        "courseTitle": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 100
+        },
+        "holderName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "certificateNumber": {
+          "type": "string",
+          "minLength": 17,
+          "maxLength": 20,
+          "pattern": "^UK-ACT-[0-9]{4}-[A-Z0-9]{5}$"
+        },
+        "accreditationBody": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 80
+        },
+        "deliveryMethod": {
+          "type": "string",
+          "enum": ["Practical & Online", "Online Assessed", "Practical Centre"]
+        },
+        "cpdHours": {
+          "type": "number"
+        },
+        "issuedDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "expiryDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "renewed", "revoked"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "courseId",
+        "courseTitle",
+        "holderName",
+        "certificateNumber",
+        "accreditationBody",
+        "deliveryMethod",
+        "cpdHours",
+        "issuedDate",
+        "expiryDate",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CorporateEnquiry": {
+      "title": "CorporateEnquiry",
+      "description": "Group or care-organisation training enquiry submitted by an authenticated user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "contactName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "organisationName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "workEmail": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 120,
+          "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
+        },
+        "staffCountBand": {
+          "type": "string",
+          "enum": ["1-10", "11-50", "51-200", "200+"]
+        },
+        "coursesInterested": {
+          "type": "array"
+        },
+        "message": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 800
+        },
+        "status": {
+          "type": "string",
+          "enum": ["submitted", "reviewed"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "contactName",
+        "organisationName",
+        "workEmail",
+        "staffCountBand",
+        "coursesInterested",
+        "message",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private healthcare professional profile isolated strictly to the owning UID."
+    },
+    "/bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/CourseBooking" },
+      "description": "Individual and group training course bookings owned by the authenticated user."
+    },
+    "/moduleProgress/{progressId}": {
+      "schema": { "$ref": "#/entities/ModuleProgress" },
+      "description": "Online video training module watch progress and competency check records per user."
+    },
+    "/certifications/{certId}": {
+      "schema": { "$ref": "#/entities/CertificationRecord" },
+      "description": "Tracked UK care training certificates and renewal expiry dates per healthcare professional."
+    },
+    "/enquiries/{enquiryId}": {
+      "schema": { "$ref": "#/entities/CorporateEnquiry" },
+      "description": "Submitted care home / NHS trust group training enquiries owned by the submitting user."
+    }
+  }
+}

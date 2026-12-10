@@ -1,0 +1,6 @@
+{
+  "name": "Albion Care Training",
+  "description": "UK practical and online care training agency offering CQC-aligned course booking, interactive video modules, and certification compliance tracking for healthcare professionals.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
